@@ -3,15 +3,29 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { buildSchema } from "graphql";
+import neo4j from "neo4j-driver";
 
 import {
   MAX_REQUEST_BODY_BYTES,
   authorizeRequest,
+  boltParameters,
   formatOperationLog,
   readJsonBody,
 } from "./server.js";
 
 const schemaPath = new URL("./schema.graphql", import.meta.url);
+
+test("Bolt receives integer bounds without changing other parameters", () => {
+  const input = { limit: 101, nodeLimit: 26, edgeLimit: 51, term: "42", id: "Area:test" };
+  const typed = boltParameters(input);
+  for (const key of ["limit", "nodeLimit", "edgeLimit"]) {
+    assert.ok(neo4j.isInt(typed[key]));
+    assert.equal(typed[key].toNumber(), input[key]);
+  }
+  assert.equal(typed.term, input.term);
+  assert.equal(typed.id, input.id);
+  assert.deepEqual(boltParameters(), {});
+});
 
 test("schema exposes only the fixed query operations", async () => {
   const typeDefs = await readFile(schemaPath, "utf8");

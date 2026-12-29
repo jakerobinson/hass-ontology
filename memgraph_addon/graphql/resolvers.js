@@ -168,7 +168,7 @@ export function serializeGraphRelationship(value) {
     source,
     target,
     directed: true,
-    sourceClass: value?.sourceClass || value?.source_class || properties.source_class || null,
+    sourceClass: String(value?.sourceClass || value?.source_class || properties.source_class || "").toUpperCase() || null,
     properties: graphProperties(properties),
   };
 }

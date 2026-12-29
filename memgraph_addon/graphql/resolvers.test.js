@@ -44,7 +44,7 @@ test("projected relationships preserve stable graph endpoints", () => {
   assert.equal(relationship.id, "HAS_DEVICE:Area:kitchen:Device:lamp:primary");
   assert.equal(relationship.source, "Area:kitchen");
   assert.equal(relationship.target, "Device:lamp");
-  assert.equal(relationship.sourceClass, "home_assistant");
+  assert.equal(relationship.sourceClass, "HOME_ASSISTANT");
 });
 
 test("expand and search reject unsafe or unbounded caller values", async () => {

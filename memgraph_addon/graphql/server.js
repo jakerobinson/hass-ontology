@@ -62,6 +62,15 @@ async function withTimeout(promise) {
   }
 }
 
+export function boltParameters(parameters = {}) {
+  // The driver encodes plain JS numbers as doubles. Cypher slices and LIMIT require integers.
+  const typed = { ...parameters };
+  for (const key of ["limit", "nodeLimit", "edgeLimit"]) {
+    if (Number.isSafeInteger(typed[key])) typed[key] = neo4j.int(typed[key]);
+  }
+  return typed;
+}
+
 export async function startGraphQLServer(environment = process.env) {
   const token = environment.GRAPHQL_BEARER_TOKEN;
   if (!token) throw new Error("GRAPHQL_BEARER_TOKEN is required");
@@ -75,7 +84,7 @@ export async function startGraphQLServer(environment = process.env) {
   const runQuery = async (query, parameters) => {
     const session = driver.session();
     try {
-      const result = await session.run(query, parameters);
+      const result = await session.run(query, boltParameters(parameters));
       return result.records.map((record) => record.toObject());
     } finally {
       await session.close();
