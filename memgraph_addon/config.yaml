@@ -14,7 +14,7 @@ init: false
 startup: services
 boot: auto
 ports:
-  7687/tcp: 7687
+  7687/tcp: null
 ports_description:
   7687/tcp: >-
     Bolt protocol port used by the Ontology integration and any other
