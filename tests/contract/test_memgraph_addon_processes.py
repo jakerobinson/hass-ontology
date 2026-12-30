@@ -43,11 +43,11 @@ def test_dockerfile_pins_images_by_digest_and_packages_exact_node_lock() -> None
     notices = (ADDON / "THIRD_PARTY_NOTICES.md").read_text()
     assert "memgraph/memgraph:3.12.0@sha256:" in dockerfile
     assert "memgraph/lab" in dockerfile and "@sha256:" in dockerfile
-    assert "node:22.18.0-bookworm-slim@sha256:" in dockerfile
+    assert "node:26.6.0-bookworm-slim@sha256:" in dockerfile
     assert "npm ci --omit=dev" in dockerfile
     assert "graphql/package-lock.json" in dockerfile
     assert "linux/amd64 and linux/arm64" in notices
     assert "Community License" in notices
-    assert "GraphQL.js `16.11.0` (MIT)" in notices
+    assert "GraphQL.js `16.16.0` (MIT)" in notices
     assert "Apollo Server `5.5.1` (MIT)" in notices
     assert "Neo4j JavaScript Driver `6.2.0` (Apache-2.0)" in notices

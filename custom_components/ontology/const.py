@@ -465,9 +465,6 @@ MCP_TOOL_NAMES = (
     "impact_analysis",
     "query",
     "export_context",
-    "low_battery_areas",
-    "active_consumers",
-    "supplied_targets",
 )
 
 # Assist intent identifiers for relationship questions.
