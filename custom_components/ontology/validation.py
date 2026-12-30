@@ -84,6 +84,7 @@ async def _detect_missing_device(client: MemgraphClient) -> list[tuple[str, str]
     """
     query = (
         f"MATCH (e:{LABEL_ENTITY}) WHERE NOT (:{LABEL_DEVICE})-[:HAS_ENTITY]->(e) "
+        "AND NOT (:NetworkInterface)-[:HAS_ENTITY]->(e) "
         "RETURN e.ha_id AS ha_id"
     )
     rows = await client.run_query(query, {})
