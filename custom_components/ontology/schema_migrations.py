@@ -28,7 +28,7 @@ async def _migrate_supported_schema(transaction: AsyncManagedTransaction) -> str
         return None
 
     version = record["version"]
-    if version != SCHEMA_PREVIOUS_VERSION:
+    if version not in ("2.0.0", SCHEMA_PREVIOUS_VERSION):
         return version
 
     await transaction.run(
@@ -40,7 +40,7 @@ async def _migrate_supported_schema(transaction: AsyncManagedTransaction) -> str
         "s.version = $target_version",
         {
             "schema_id": SCHEMA_SINGLETON_ID,
-            "expected_version": SCHEMA_PREVIOUS_VERSION,
+            "expected_version": version,
             "target_version": SCHEMA_VERSION,
             "migrated_at": datetime.now(UTC).isoformat(),
         },
@@ -61,17 +61,17 @@ async def _ensure_v3_indexes(client: MemgraphClient) -> None:
 
 
 async def migrate_schema_if_supported(client: MemgraphClient) -> str | None:
-    """Migrate the exact supported predecessor and return the resulting version."""
+    """Migrate the supported predecessors and return the resulting version."""
     rows = await client.run_query(
         f"MATCH (s:{LABEL_ONTOLOGY_SCHEMA} {{ha_id: $schema_id}}) "
         "RETURN s.version AS version",
         {"schema_id": SCHEMA_SINGLETON_ID},
     )
     version = rows[0].get("version") if rows else None
-    if version not in (None, SCHEMA_PREVIOUS_VERSION, SCHEMA_VERSION):
+    if version not in (None, "2.0.0", SCHEMA_PREVIOUS_VERSION, SCHEMA_VERSION):
         return version
 
     await _ensure_v3_indexes(client)
-    if version != SCHEMA_PREVIOUS_VERSION:
+    if version not in ("2.0.0", SCHEMA_PREVIOUS_VERSION):
         return version
     return await client.execute_write(_migrate_supported_schema)

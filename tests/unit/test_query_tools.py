@@ -269,10 +269,8 @@ async def test_entity_context_reports_unavailable_relationships() -> None:
     assert "integration relationship unavailable" in result["warnings"]
 
 
-def test_search_uses_only_v2_labels_and_relationships_no_new_schema() -> None:
-    """T076: v3 introduces zero new Memgraph node labels/relationship types
-    or a `SCHEMA_VERSION` bump (FR-035, data-model.md §1)."""
-    assert SCHEMA_VERSION == "3.0.0"
+def test_search_keeps_existing_traversals_with_network_schema() -> None:
+    assert SCHEMA_VERSION == "3.1.0"
     # Sanity: the v1/v2 label/relationship constants query_tools.py relies on
     # still exist and are unchanged in shape (no v3-specific LABEL_*/REL_*
     # constants were introduced for query_tools.py's own traversals).

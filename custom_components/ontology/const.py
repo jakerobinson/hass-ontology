@@ -59,8 +59,8 @@ MAX_RELATIONSHIP_RESULT_LIMIT = 1000
 
 # Ontology schema version (Constitution Principle VI). Bump whenever labels,
 # relationship types, required properties, or graph semantics change.
-SCHEMA_VERSION = "3.0.0"
-SCHEMA_PREVIOUS_VERSION = "2.0.0"
+SCHEMA_VERSION = "3.1.0"
+SCHEMA_PREVIOUS_VERSION = "3.0.0"
 SCHEMA_SINGLETON_ID = "home_assistant_ontology"
 HOME_SINGLETON_ID = "home"
 
@@ -465,9 +465,6 @@ MCP_TOOL_NAMES = (
     "impact_analysis",
     "query",
     "export_context",
-    "low_battery_areas",
-    "active_consumers",
-    "supplied_targets",
 )
 
 # Assist intent identifiers for relationship questions.

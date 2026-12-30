@@ -69,6 +69,7 @@ from .const import (
     SOURCE_HOME_ASSISTANT,
 )
 from .memgraph_client import MemgraphClient
+from .network_identity import build_inventory, is_interface, sync_interface
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -248,7 +249,10 @@ async def collect_devices(hass: HomeAssistant, client: MemgraphClient) -> list[s
     """Discover HA devices; may exist with no area (FR-006). Returns discovered ids."""
     registry = dr.async_get(hass)
     device_ids: list[str] = []
+    interfaces = build_inventory(hass, registry.devices.values())
     for device in registry.devices.values():
+        if device.id in interfaces:
+            continue
         name = device.name_by_user or device.name
         await merge_node(
             client,
@@ -263,6 +267,16 @@ async def collect_devices(hass: HomeAssistant, client: MemgraphClient) -> list[s
         else:
             _LOGGER.debug("Device %s has no area assigned; skipping HAS_DEVICE", device.id)
         device_ids.append(device.id)
+    if interfaces:
+        # Reclassify pre-3.1 records in place, retaining relationships and IDs.
+        await client.run_query_with_retry(
+            "MATCH (d:Device) WHERE d.ha_id IN $ids AND d.source = $source "
+            "SET d:NetworkInterface REMOVE d:Device",
+            {"ids": list(interfaces), "source": SOURCE_HOME_ASSISTANT},
+        )
+    for key, item in interfaces.items():
+        if device := registry.devices.get(key):
+            await sync_interface(client, device, item)
     return device_ids
 
 
@@ -322,7 +336,15 @@ async def _write_entity_node_and_relationships(
 
     props: dict[str, Any] = {"name": name}
     if entry is not None:
-        props["device_id"] = entry.device_id
+        interface = bool(
+            entry.device_id and is_interface(dr.async_get(hass).devices.get(entry.device_id))
+        )
+        props["device_id"] = None if interface else entry.device_id
+        if interface:
+            props["interface_id"] = entry.device_id
+            if domain == "device_tracker" and state is not None:
+                props["connected_to"] = state.attributes.get("connected_to")
+                props["connection_type"] = state.attributes.get("connection_type")
         props["area_id"] = entry.area_id
     if state is not None:
         props["state"] = state.state
@@ -362,7 +384,12 @@ async def _write_entity_node_and_relationships(
 
     if entry.device_id:
         await merge_relationship(
-            client, LABEL_DEVICE, entry.device_id, REL_HAS_ENTITY, LABEL_ENTITY, entity_id
+            client,
+            "NetworkInterface" if interface else LABEL_DEVICE,
+            entry.device_id,
+            REL_HAS_ENTITY,
+            LABEL_ENTITY,
+            entity_id,
         )
     else:
         _LOGGER.debug("Entity %s has no device; skipping HAS_ENTITY", entity_id)
@@ -609,6 +636,11 @@ async def update_device(hass: HomeAssistant, client: MemgraphClient, device_id: 
     device = registry.devices.get(device_id)
     if device is None:
         await _delete_node(client, LABEL_DEVICE, device_id)
+        await _delete_node(client, "NetworkInterface", device_id)
+        await _refresh_interfaces(hass, client, registry)
+        return
+    if is_interface(device):
+        await _refresh_interfaces(hass, client, registry, device.id)
         return
     name = device.name_by_user or device.name
     await merge_node(
@@ -621,6 +653,16 @@ async def update_device(hass: HomeAssistant, client: MemgraphClient, device_id: 
         await merge_relationship(
             client, LABEL_AREA, device.area_id, REL_HAS_DEVICE, LABEL_DEVICE, device.id
         )
+    await _refresh_interfaces(hass, client, registry)
+
+
+async def _refresh_interfaces(hass, client, registry, only=None):
+    """Account for changes to physical devices as well as network clients."""
+    inventory = build_inventory(hass, registry.devices.values())
+    for key, item in inventory.items():
+        if only is None or key == only:
+            if device := registry.devices.get(key):
+                await sync_interface(client, device, item)
 
 
 async def update_area(hass: HomeAssistant, client: MemgraphClient, area_id: str) -> None:
